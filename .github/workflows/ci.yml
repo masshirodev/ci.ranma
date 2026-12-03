@@ -1,0 +1,45 @@
+# On every push to main and every pull request, against the latest ranma
+# release: the core's tests in plain Lua, the plugin loaded by
+# `ranma --check-config` (a failing plugin is only a toast in a real config,
+# so init.lua turns packadd's error into a failed check), and tests/e2e.sh,
+# a private, headless ranma in a tmux server of its own reading made-up
+# runner state.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq lua5.4
+      - run: lua5.4 tests/core.lua
+  load-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq tmux
+      - name: The latest ranma release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R masshirodev/ranma -p 'ranma-*-x86_64-unknown-linux-gnu.tar.gz' -D "$RUNNER_TEMP"
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP"/ranma-*.tar.gz
+          echo "$(dirname "$(find "$RUNNER_TEMP" -name ranma -type f)")" >> "$GITHUB_PATH"
+      - name: Loads
+        run: |
+          cfg="$RUNNER_TEMP/cfg"
+          mkdir -p "$cfg"
+          cat > "$cfg/init.lua" <<'LUA'
+          ranma.set { plugin_manager = "none" }
+          local ok, err = ranma.packadd(os.getenv("GITHUB_WORKSPACE"))
+          if not ok then error("the plugin did not load: " .. tostring(err)) end
+          LUA
+          ranma --version
+          XDG_RUNTIME_DIR="$RUNNER_TEMP/rt" XDG_STATE_HOME="$RUNNER_TEMP/state" \
+            RANMA_CONFIG_DIR="$cfg" RANMA_NO_UPDATE_CHECK=1 ranma --check-config
+      - run: tests/e2e.sh
