@@ -99,6 +99,9 @@ ranma.option("ci.float", {
 })
 
 local OWNER = "ci"
+-- Declared, so a title row can place this badge by name (badge:ci); a
+-- ranma without it shows it at `badges` as ever.
+if ranma.has and ranma.has("badge_owner") then ranma.badge_owner(OWNER) end
 local HOME = os.getenv("HOME") or ""
 
 -- Where a pane's directory is: its worktree's top and the repository's name.

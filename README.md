@@ -92,6 +92,14 @@ ci.float.
 | `r` | read the verdicts again now |
 | `o` | the plugin's options |
 
+## Where the badge goes
+
+The badge's owner is `ci`. ranma shows it with every other plugin's
+badge, wherever `ranma.titlebar` lists `badges`. To put it somewhere of its
+own, name it: `ranma.titlebar { left = { "title", "badge:ci" }, right = { "badges" } }`.
+That needs a ranma with `ranma.has("badge_owner")`; on an older one the badge
+stays with the others.
+
 ## Options
 
 In ranma's settings panel under `ci`, or with hako's `opts` (`{ "masshirodev/ci.ranma", opts = { ... } }`), or `ranma.set { ci = { ... } }`.
